@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBIT SHIFT · 손동작 아케이드</title>
+<link rel="stylesheet" href="./style.css?v=3">
+
+</head>
+<body>
+<noscript>게임을 실행하려면 브라우저에서 JavaScript를 허용하세요.</noscript>
+<main>
+<header>
+<div class="brand"><svg width="45" height="42" viewBox="0 0 48 42" fill="none" stroke="#c6ff65" stroke-width="3"><circle cx="24" cy="21" r="14"></circle><ellipse cx="24" cy="21" rx="24" ry="6" transform="rotate(-32 24 21)"></ellipse><path d="M9 3v8M5 7h8"></path></svg><h1>ORBIT <span>SHIFT</span></h1></div>
+<button id="sound" aria-pressed="false">소리 꺼짐</button>
+</header>
+<div class="layout">
+<section class="panel" aria-label="게임">
+<div class="hud">
+<div class="stat"><small>점수</small><b id="score">0</b></div>
+<div class="stat"><small>연속 획득</small><b id="combo">0</b></div>
+<div class="stat"><small>수집한 보석</small><b id="count">0</b></div>
+<div class="stat"><small>최고 기록</small><b id="best">0</b></div>
+</div>
+<div class="stage">
+<canvas id="space" width="840" height="420" aria-label="보석과 같은 궤도로 이동하고 폭탄은 반대 궤도로 피하세요"></canvas>
+<div id="cover" hidden=""><strong id="headline"></strong><span id="summary"></span></div>
+</div>
+<div id="lifeBar" aria-live="polite" aria-atomic="true">
+<span>남은 기회 <span id="hearts" aria-hidden="true">♥♥♥♥♥</span></span>
+<span>누적 피해 <b id="damageCount">0 / 5</b></span>
+</div>
+<div class="pad">
+<div class="toolbar">
+<div><h2 id="mission" aria-live="polite">보석을 모으고 폭탄을 피하세요!</h2>
+<p id="guide">보석을 놓치거나 폭탄에 닿으면 하트가 하나 줄어요.</p></div>
+<button id="play" class="primary">게임 시작 ▶</button>
+</div>
+<div class="controls">
+<button id="up" class="on" aria-pressed="true"><svg data-sign="OPEN" viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M9 20V8q2-4 4 0v9V5q2-4 4 0v12V4q2-4 4 0v13V7q2-4 4 0v13l3-5q4-3 4 2l-6 12q-2 4-8 4-8 0-10-5L4 17q1-4 5 3Z"></path></svg><span>손바닥 · 위</span><kbd>↑</kbd></button>
+<button id="down" aria-pressed="false"><svg data-sign="FIST" viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M6 17V10q0-5 6-3 3-4 6-1 5-2 6 2 6-1 6 4v10l-5 9H12L5 21q-2-6 4-6h11q1 6-8 6M12 7v8m6-9v9m6-7v9"></path></svg><span>주먹 · 아래</span><kbd>↓</kbd></button>
+</div></div>
+</section>
+<aside class="panel pad">
+<div class="row"><h2>AI 손동작</h2><span id="status" class="status">연결 전</span></div>
+<div class="camera">
+<div id="empty"><svg width="40" viewBox="0 0 40 32" stroke="currentColor" stroke-width="2" fill="none"><rect x="2" y="6" width="25" height="20" rx="5"></rect><path d="M27 12l10-5v18l-10-5"></path><circle cx="10" cy="13" r="2" fill="currentColor"></circle></svg>카메라 미리보기</div>
+<canvas id="cam" width="224" height="224" hidden=""></canvas>
+</div>
+<div id="prediction">현재 입력 · 키보드 / 버튼</div>
+<div class="actions"><button id="connect">카메라 켜기</button><button id="check">모델 점검</button></div>
+<button id="modelButton" aria-haspopup="dialog">카메라 모델 설정 <span>›</span></button>
+<p id="hint" role="status">카메라를 켜서 손동작으로 조작하세요. 모델 점검은 카메라 없이 실행돼요.</p>
+<details><summary>손동작 조작법</summary>
+<ol><li id="how"></li>
+<li id="neutralHelp"></li>
+<li>인식이 흔들리면 손 전체가 중앙에 보이도록 하고 잠깐 멈춰 주세요.</li></ol>
+<a id="source" target="_blank" rel="noopener">학습 모델 보기 ↗</a></details>
+<section class="legend" aria-label="아이템 안내">
+  <h2>아이템 안내</h2>
+  <div><canvas width="96" height="96" id="normalIcon" aria-hidden="true"></canvas>일반 보석 <b>100~150점</b></div>
+  <div><canvas width="96" height="96" id="doubleIcon" aria-hidden="true"></canvas>2배 보석 <b>200~300점</b></div>
+  <div><canvas width="96" height="96" id="bombIcon" aria-hidden="true"></canvas>폭탄 <b>하트 −1</b></div>
+</section>
+</aside>
+</div>
+<footer>↑ ↓ 이동　·　Space 시작 / 일시정지　·　화면을 벗어나면 자동으로 멈춥니다.</footer>
+</main>
+<dialog id="settings" aria-labelledby="configTitle">
+  <div class="row"><span class="kicker">ORBIT SHIFT &nbsp;/&nbsp; AI</span><button id="closePanel" aria-label="닫기">×</button></div>
+  <h2 id="configTitle">카메라 모델 설정</h2>
+  <p>손동작의 역할만 바꿀 때는 아래에서 위와 아래를 선택하세요. 새 손 모양은 <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine ↗</a>에서 이미지 모델로 학습한 뒤 연결하세요.</p>
+  <label for="modelUrl">이미지 모델 공유 주소</label>
+  <div class="urlLine">
+    <input id="modelUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://teachablemachine.withgoogle.com/models/…">
+    <button id="fetchLabels">불러오기</button>
+  </div>
+  <div class="pairs">
+    <div><label for="upClass">↑ 위로 이동</label><select id="upClass"></select></div>
+    <button id="swap" aria-label="위아래 바꾸기" title="위아래 바꾸기">⇄</button>
+    <div><label for="downClass">↓ 아래로 이동</label><select id="downClass"></select></div>
+  </div>
+  <div id="stayText"></div>
+  <div id="editorNote" role="status"></div>
+  <div class="saveRow"><button id="apply">적용하기</button><button class="primary" id="download">적용 후 HTML 저장</button></div>
+  <p class="note">저장한 파일은 index.html로 이름을 맞추고 game.js, style.css와 같은 폴더에 두세요.</p>
+  <button id="resetModel">기본 모델로 되돌리기</button>
+</dialog>
+<script type="application/json" id="modelConfig">{"url":"https://teachablemachine.withgoogle.com/models/SbzwB5HXZ/","names":["fist","open","Class 3"],"up":"open","down":"fist"}</script>
+<script src="./game.js?v=3"></script>
+</body>
+</html>
